@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>بطاقة رعاية بلس</title>
+<link rel="stylesheet" href="style.css" />
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+</head>
+
+<body>
+  <div class="container">
+    <h1 class="app-title">نظام بطاقات رعاية بلس</h1>
+
+    <div id="form-section">
+      <input type="text" id="fullname" placeholder="الاسم الكامل" />
+      <input type="tel" id="phone" placeholder="رقم الهاتف" />
+      <button id="generateBtn">إصدار البطاقة</button>
+    </div>
+
+    <div id="card-section" style="display:none;">
+      <div class="card">
+        <div class="logos">
+          <img src="https://i.ibb.co/ZzLTwVKv/curelink.png" class="logo" />
+          <img src="https://i.ibb.co/jK5y61d/raayaplus.png" class="logo" />
+        </div>
+
+        <h2 id="card-name"></h2>
+        <p id="card-number"></p>
+        <div id="qrcode" class="qr-box"></div>
+
+        <p class="gold-text">الرجاء تسهيل جميع الخدمات لحامل البطاقة</p>
+        <p class="slogan">رعاية متميزة... وتوفير ذكي لكل خطوة في علاجك</p>
+      </div>
+
+      <div class="buttons">
+        <button onclick="printCard()">🖨️ طباعة البطاقة</button>
+        <button onclick="sendToWhatsApp()">📤 إرسال إلى واتساب</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const scriptUrl = "https://script.google.com/macros/s/AKfycbyH9Ka-I3prHZxcvQQuRE8QAKCoAgvj9_G_4-MO5kYFy4rNTGRtnq-K9VpjJOEmAoud/exec";
+
+    document.getElementById("generateBtn").addEventListener("click", async () => {
+      const name = document.getElementById("fullname").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+
+      if (!name || !phone) {
+        alert("الرجاء إدخال الاسم ورقم الهاتف");
+        return;
+      }
+
+      const cardNumber = "RP-" + Math.floor(100000 + Math.random() * 900000);
+      const issueDate = new Date();
+      const expiryDate = new Date();
+      expiryDate.setFullYear(issueDate.getFullYear() + 1);
+
+      const qrData = `الاسم الكامل: ${name}\nرقم الهاتف: ${phone}\nرقم البطاقة: ${cardNumber}\nتاريخ الإصدار: ${issueDate.toLocaleDateString()}\nتاريخ الانتهاء: ${expiryDate.toLocaleDateString()}\nحالة البطاقة: فعالة`;
+      
+      document.getElementById("card-name").innerText = name;
+      document.getElementById("card-number").innerText = cardNumber;
+
+      document.getElementById("qrcode").innerHTML = "";
+      new QRCode(document.getElementById("qrcode"), { text: qrData, width: 90, height: 90 });
+
+      document.getElementById("form-section").style.display = "none";
+      document.getElementById("card-section").style.display = "block";
+
+      // إرسال البيانات إلى Google Sheet
+      fetch(scriptUrl, {
+        method: "POST",
+        mode: "no-cors",
+        body: new URLSearchParams({
+          "الاسم الكامل": name,
+          "رقم الهاتف": phone,
+          "رقم البطاقة": cardNumber,
+          "تاريخ الإصدار": issueDate.toLocaleDateString(),
+          "تاريخ الانتهاء": expiryDate.toLocaleDateString(),
+          "رمز QR": qrData,
+          "حالة البطاقة": "فعالة"
+        })
+      });
+    });
+
+    function printCard() {
+      const cardContent = document.querySelector(".card").outerHTML;
+      const win = window.open("", "_blank");
+      win.document.write(`
+        <html><head><title>بطاقة رعاية بلس</title><link rel="stylesheet" href="style.css"></head>
+        <body>${cardContent}</body></html>
+      `);
+      win.document.close();
+      win.print();
+    }
+
+    function sendToWhatsApp() {
+      const name = document.getElementById("fullname").value;
+      const phone = document.getElementById("phone").value;
+      const msg = `تم إصدار بطاقة رعاية بلس للعميل: ${name} (${phone})`;
+      window.open(`https://wa.me/249123333660?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+  </script>
+</body>
+</html>
